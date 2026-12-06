@@ -64,6 +64,27 @@ void testWriteINI() {
     remove("settings_write_tmp.ini");
 }
 
+static void write_file(const char *path, const char *content);
+
+void testStatsLogDefaultAndRoundTrip() {
+    TEST_ASSERT_FALSE(settings.stats_log);
+
+    char *ini_backup = settings.ini_path;
+    settings.ini_path = "settings_stats_log_tmp.ini";
+    settings.stats_log = true;
+    TEST_ASSERT_TRUE(settings_save(&settings));
+    settings.stats_log = false;
+    TEST_ASSERT_TRUE(settings_read(&settings));
+    TEST_ASSERT_TRUE(settings.stats_log);
+
+    write_file(settings.ini_path, "[video]\nstats_log = false\n");
+    settings.stats_log = true;
+    TEST_ASSERT_TRUE(settings_read(&settings));
+    TEST_ASSERT_FALSE(settings.stats_log);
+    remove(settings.ini_path);
+    settings.ini_path = ini_backup;
+}
+
 void testControllerTouchpadDefaults() {
     TEST_ASSERT_EQUAL_INT(TOUCHPAD_MODE_NATIVE, settings.touchpad_mode);
     TEST_ASSERT_EQUAL_INT(TOUCHPAD_SPEED_DEFAULT, settings.touchpad_speed);
@@ -301,6 +322,7 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(testReadINI);
     RUN_TEST(testWriteINI);
+    RUN_TEST(testStatsLogDefaultAndRoundTrip);
     RUN_TEST(testControllerTouchpadDefaults);
     RUN_TEST(testControllerTouchpadUnknownMode);
     RUN_TEST(testSyncRefreshRate);

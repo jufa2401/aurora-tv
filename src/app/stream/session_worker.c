@@ -13,6 +13,7 @@
 #include "stream/adaptive_bitrate.h"
 #include "stream/host_failure.h"
 #include "stream/link_hint.h"
+#include "stream/stats_log.h"
 #include "app_session.h"
 #include "backend/pcmanager/pclist.h"
 #include "backend/pcmanager/priv.h"
@@ -187,6 +188,9 @@ int session_worker(session_t *session) {
     }
 
     session_audio_prepare_callbacks();
+    stats_log_session_begin(app->settings.stats_log,
+                            server->hostname != NULL ? server->hostname : server->serverInfo.address,
+                            session->app_name);
     int startResult = LiStartConnection(&server->serverInfo, &session->config.stream,
                                         session_connection_callbacks_prepare(session),
                                         &ss4s_dec_callbacks, &ss4s_aud_callbacks, session, 0, session, 0);
@@ -282,6 +286,7 @@ int session_worker(session_t *session) {
      * restore round-trips would just block teardown on timeouts. */
     adaptive_bitrate_stop(session->abr, streaming_errno == GS_OK);
     session->abr = NULL;
+    stats_log_session_end();
     session_connection_callbacks_reset(session);
     if (session->player != NULL) {
         SS4S_PlayerClose(session->player);

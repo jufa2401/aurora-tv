@@ -1,6 +1,7 @@
 #include "adaptive_bitrate.h"
 
 #include "stream/session.h"
+#include "stream/stats_log.h"
 #include "stream/video/session_video.h"
 
 #include <Limelight.h>
@@ -115,6 +116,7 @@ static bool abr_set_bitrate(adaptive_bitrate_service_t *service, int kbps, const
     service->set_backoff_until = 0;
     service->current_bitrate = kbps;
     commons_log_info("ABR", "[%s] %d kbps -> %d kbps", source, from, kbps);
+    stats_log_printf("ABR [%s] %d kbps -> %d kbps", source, from, kbps);
     return true;
 }
 

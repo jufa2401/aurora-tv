@@ -118,6 +118,8 @@ typedef struct app_settings_t {
     bool audio_sequential_pts;
     bool show_stats_on_start;
     bool show_stats_compact;
+    /** Append the compact stats line to /tmp/aurora-stats.log once per stats window while streaming. */
+    bool stats_log;
     /** On-screen log overlay preference (Yellow cycles Off/Live/Frozen). */
     bool show_logs;
     int stick_deadzone;
