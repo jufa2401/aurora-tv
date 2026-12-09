@@ -172,6 +172,8 @@ typedef struct app_settings_t {
     /** STATS_POS_*: corner or edge of the screen for the panel, the micro pill and the bar
      * (the bar spans the width, so only top or bottom counts for it). */
     int stats_position;
+    /** Append the compact stats line to /tmp/aurora-stats.log once per stats window while streaming. */
+    bool stats_log;
     /** On-screen log overlay preference (Yellow cycles Off/Live/Frozen). */
     bool show_logs;
     int stick_deadzone;

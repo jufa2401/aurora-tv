@@ -182,6 +182,7 @@ void settings_initialize(app_settings_t *config, char *conf_dir) {
     config->stats_style = STATS_STYLE_DETAILED;
     config->stats_position = STATS_POS_TOP_LEFT;
     config->gamepad_type = GAMEPAD_TYPE_AUTO;
+    config->stats_log = false;
     config->show_logs = false;
     config->stick_deadzone = 7;
     config->client_refresh_rate_x100 = 0;
@@ -309,6 +310,7 @@ bool settings_save(app_settings_t *config) {
     ini_write_bool(fp, "show_stats_on_start", config->show_stats_on_start);
     ini_write_int(fp, "stats_style", config->stats_style);
     ini_write_int(fp, "stats_position", config->stats_position);
+    ini_write_bool(fp, "stats_log", config->stats_log);
     ini_write_bool(fp, "show_logs", config->show_logs);
     ini_write_int(fp, "client_refresh_rate_x100", config->client_refresh_rate_x100);
     ini_write_bool(fp, "game_mode", config->game_mode);
@@ -532,6 +534,8 @@ static int settings_parse(app_settings_t *config, const char *section, const cha
         /* Legacy: ignored; tight sync uses a fixed presentation offset in the decoder. */
     } else if (INI_NAME_MATCH("show_stats_on_start")) {
         config->show_stats_on_start = INI_IS_TRUE(value);
+    } else if (INI_NAME_MATCH("stats_log")) {
+        config->stats_log = INI_IS_TRUE(value);
     } else if (INI_NAME_MATCH("show_stats_compact")) {
         /* Before stats_style: the compact bar was a checkbox. stats_style, written after it, wins. */
         config->stats_style = INI_IS_TRUE(value) ? STATS_STYLE_COMPACT : STATS_STYLE_DETAILED;
