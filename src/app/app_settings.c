@@ -190,6 +190,7 @@ void settings_initialize(app_settings_t *config, char *conf_dir) {
     config->audio_lead_ms = 20;
     config->show_stats_on_start = false;
     config->show_stats_compact = false;
+    config->stats_log = false;
     config->show_logs = false;
     config->stick_deadzone = 7;
     config->client_refresh_rate_x100 = 0;
@@ -300,6 +301,7 @@ bool settings_save(app_settings_t *config) {
     ini_write_int(fp, "render_queue_frames", config->render_queue_frames);
     ini_write_bool(fp, "show_stats_on_start", config->show_stats_on_start);
     ini_write_bool(fp, "show_stats_compact", config->show_stats_compact);
+    ini_write_bool(fp, "stats_log", config->stats_log);
     ini_write_bool(fp, "show_logs", config->show_logs);
     ini_write_int(fp, "client_refresh_rate_x100", config->client_refresh_rate_x100);
     ini_write_bool(fp, "use_ntsc_refresh", config->use_ntsc_refresh);
@@ -482,6 +484,8 @@ static int settings_parse(app_settings_t *config, const char *section, const cha
         /* Legacy: ignored; tight sync uses a fixed presentation offset in the decoder. */
     } else if (INI_NAME_MATCH("show_stats_on_start")) {
         config->show_stats_on_start = INI_IS_TRUE(value);
+    } else if (INI_NAME_MATCH("stats_log")) {
+        config->stats_log = INI_IS_TRUE(value);
     } else if (INI_NAME_MATCH("show_stats_compact")) {
         config->show_stats_compact = INI_IS_TRUE(value);
     } else if (INI_NAME_MATCH("show_logs")) {
