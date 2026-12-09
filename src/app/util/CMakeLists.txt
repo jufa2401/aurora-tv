@@ -4,4 +4,5 @@ target_sources(moonlight-lib PRIVATE
         nullable.c
         font.c
         log_overlay.c
-        shortcuts.c)
+        shortcuts.c
+        tls_threads.c)

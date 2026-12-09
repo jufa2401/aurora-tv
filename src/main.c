@@ -1,6 +1,7 @@
 #include "app.h"
 #include "app_launch.h"
 #include "util/path.h"
+#include "util/tls_threads.h"
 #include "logging.h"
 
 #if defined(TARGET_WEBOS) && !defined(DEBUG)
@@ -25,6 +26,8 @@ int main(int argc, char *argv[]) {
     setrlimit(RLIMIT_CORE, &rlim);
 #endif
 #endif
+    // Before app_init: it starts threads (gamecontrollerdb updater, host queries) that use curl.
+    tls_threads_init();
     app_t app;
     int ret = app_init(&app, settings_load, argc, argv);
     if (ret != 0) {
