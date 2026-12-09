@@ -4,6 +4,7 @@ add_unit_test(test_settings test_settings.c)
 add_unit_test(test_link_hint test_link_hint.c)
 add_unit_test(test_adaptive_bitrate test_adaptive_bitrate.c)
 add_unit_test(test_host_failure test_host_failure.c)
+add_unit_test(test_tls_threads test_tls_threads.c)
 
 add_subdirectory(backend)
 add_subdirectory(ui)
