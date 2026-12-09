@@ -19,6 +19,7 @@
 #include "logging.h"
 #include "ss4s.h"
 #include "stream/connection/session_connection.h"
+#include "stream/stats_log.h"
 #include "stream/session_priv.h"
 #include "app.h"
 
@@ -402,12 +403,12 @@ void vdec_stat_submit(const struct VIDEO_STATS *src, unsigned long now) {
     dst->receivedFps = (float) dst->receivedFrames / ((float) delta / 1000);
     dst->decodedFps = (float) dst->submittedFrames / ((float) delta / 1000);
     dst->currentBitrateKbps = (uint32_t) ((dst->receivedBytes * 8) / (delta / 1000.0f));
-    const bool show_stats = streaming_stats_shown();
-    if (show_stats) {
+    const bool want_stats = streaming_stats_shown() || stats_log_enabled();
+    if (want_stats) {
         LiGetEstimatedRttInfo(&dst->rtt, &dst->rttVariance);
     }
 
-    /* Always sample latency/RQ for overlay when shown. */
+    /* Always sample latency/RQ for the overlay and the stats log. */
     int latencyUS = 0;
     if (player != NULL && SS4S_PlayerGetVideoLatency(player, 0, &latencyUS)) {
         dst->avgDecoderLatency = (float) latencyUS / 1000.0f;
@@ -424,8 +425,8 @@ void vdec_stat_submit(const struct VIDEO_STATS *src, unsigned long now) {
     }
     vdec_stats_write_end();
 
-    if (show_stats) {
-        app_bus_post(session->app, (bus_actionfunc) streaming_refresh_stats, NULL);
+    if (want_stats) {
+        app_bus_post(session->app, (bus_actionfunc) streaming_stats_tick, NULL);
     }
 }
 
