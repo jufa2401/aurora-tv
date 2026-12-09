@@ -14,6 +14,7 @@ target_sources(moonlight-lib PRIVATE
         launcher/coverloader.c
         streaming/streaming.view.c
         streaming/streaming.controller.c
+        streaming/stats_line.c
         streaming/soft_keyboard.c
         streaming/pacing_graph.c
         streaming/picture_film.c

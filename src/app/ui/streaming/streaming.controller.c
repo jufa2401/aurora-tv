@@ -25,6 +25,8 @@
 #include "util/i18n.h"
 #include "util/log_overlay.h"
 #include "logging.h"
+#include "stats_line.h"
+#include "stream/stats_log.h"
 
 #if TARGET_WEBOS
 #include "platform/webos/picture_calibration.h"
@@ -205,7 +207,7 @@ static unsigned sys_ram_total_mb;
 static unsigned long long sys_cpu_idle;
 static unsigned long long sys_cpu_total;
 
-/* ~1 Hz via streaming_refresh_stats. Three small /proc reads, no extra threads. */
+/* ~1 Hz via streaming_stats_tick. Three small /proc reads, no extra threads. */
 static void sample_sys_load(void) {
     FILE *f = fopen("/proc/stat", "r");
     if (f != NULL) {
@@ -283,16 +285,62 @@ static int streaming_format_latency(char *out, size_t size, bool have_host, floa
     return snprintf(out, size, "%sNet %u%s ms", host, net_ms, decode);
 }
 
-bool streaming_refresh_stats() {
-    streaming_controller_t *controller = current_controller;
-    if (!controller) { return false; }
-    if (!streaming_stats_shown()) {
-        return false;
+/* Reduces the live decoder/audio/system counters to the numbers the stats log line holds. */
+static void stats_line_inputs(streaming_stats_line_t *in) {
+    const struct VIDEO_STATS *dst = &vdec_summary_stats;
+    const struct VIDEO_INFO *info = &vdec_stream_info;
+    memset(in, 0, sizeof(*in));
+
+    in->codec = streaming_codec_compact_text(vdec_stream_info.format);
+    in->hdr = app_configuration->hdr;
+    in->width = info->width > 0 ? info->width : 0;
+    in->height = info->height > 0 ? info->height : 0;
+    in->fps = dst->decodedFps;
+    in->rtt_ms = (unsigned) dst->rtt;
+    in->rtt_variance_ms = (unsigned) dst->rttVariance;
+    in->loss_pct = (dst->totalFrames > 0)
+        ? (float) dst->networkDroppedFrames / (float) dst->totalFrames * 100.0f
+        : 0.0f;
+    /* receivedBytes*8 / (delta_ms/1000) is bits/s; Mbps = bps / 1e6. */
+    in->bitrate_mbps = (float) dst->currentBitrateKbps / 1000000.0f;
+
+    float hostMs = 0.0f;
+    float submitMs = 0.0f;
+    float decOnlyMs = 0.0f;
+    if (dst->submittedFrames) {
+        submitMs = (float) dst->totalSubmitTime / (float) dst->submittedFrames;
+        in->have_render = true;
+        if (vdec_stream_info.has_host_latency) {
+            hostMs = (float) dst->totalCaptureLatency / (float) dst->submittedFrames / 10.0f;
+            in->have_encode = true;
+        }
+        if (vdec_stream_info.has_decoder_latency) {
+            decOnlyMs = dst->avgDecoderLatency;
+            in->have_decode = true;
+        }
     }
+    in->render_ms = submitMs;
+    in->decode_ms = decOnlyMs;
+    in->encode_ms = hostMs;
+
+    const char *audio_ch = audio_stream_info.channels;
+    if (audio_ch != NULL && strcmp(audio_ch, "5.1ch") == 0) {
+        audio_ch = "5.1";
+    } else if (audio_ch != NULL && strcmp(audio_ch, "7.1ch") == 0) {
+        audio_ch = "7.1";
+    }
+    in->audio_channels = audio_ch;
+    in->audio_feed_failures = (unsigned) audio_stream_info.feedFailures;
+    in->audio_max_gap_ms = (unsigned) audio_stream_info.maxGapMs;
+    in->cpu_pct = sys_cpu_pct;
+    in->ram_pct = sys_ram_pct;
+}
+
+/* Updates the overlay widgets from the current counters (no /proc sampling). */
+static bool refresh_stats_display(streaming_controller_t *controller) {
     app_t *app = controller->global;
     const struct VIDEO_STATS *dst = &vdec_summary_stats;
     const struct VIDEO_INFO *info = &vdec_stream_info;
-    sample_sys_load();
 
     if (controller->stats_compact_label != NULL) {
         char stats_line[384];
@@ -468,6 +516,39 @@ bool streaming_refresh_stats() {
         lv_label_set_text(controller->stats_items.vdec_latency, "-");
     }
 
+    return true;
+}
+
+bool streaming_refresh_stats() {
+    streaming_controller_t *controller = current_controller;
+    if (!controller) { return false; }
+    if (!streaming_stats_shown()) {
+        return false;
+    }
+    sample_sys_load();
+    return refresh_stats_display(controller);
+}
+
+/* Once per stats window, posted from the decoder: refreshes the overlay when it is up and
+ * appends a line to the stats log when that is on. */
+bool streaming_stats_tick() {
+    const bool shown = streaming_stats_shown();
+    const bool logging = stats_log_enabled();
+    if (!shown && !logging) {
+        return false;
+    }
+    sample_sys_load();
+    if (shown && current_controller != NULL) {
+        refresh_stats_display(current_controller);
+    }
+    if (logging) {
+        char stats_line[384];
+        streaming_stats_line_t in;
+        stats_line_inputs(&in);
+        in.sep = STREAMING_STATS_SEP_LOG;
+        streaming_format_stats_line(stats_line, sizeof(stats_line), &in);
+        stats_log_line(stats_line);
+    }
     return true;
 }
 
